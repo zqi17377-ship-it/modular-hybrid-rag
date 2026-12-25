@@ -140,3 +140,9 @@ class RAGResponse:
     retrieval_time_ms: float = 0.0
     # 生成阶段耗时（毫秒）
     generation_time_ms: float = 0.0
+    # 经过查询优化器扩展后的实际检索语句
+    rewritten_query: str = ""
+    # 自动扩展补充的同义词或上下文关键词列表
+    expanded_terms: List[str] = field(default_factory=list)
+    # 在线三维质量评估指标字典（retrieval_confidence, groundedness, citation_rate, overall_score）
+    quality_metrics: Dict[str, float] = field(default_factory=dict)

@@ -11,6 +11,7 @@ from .generator import BaseGenerator, LocalExtractiveGenerator, OpenAICompatible
 from .loader import DocumentLoader
 from .models import Chunk, Document, RAGResponse, SearchResult
 from .pipeline import RAGPipeline
+from .query_optimizer import QualityMetrics, QueryAnalysis, QueryOptimizer, RAGEvaluator
 from .retriever import BM25Index, HybridRetriever
 from .vector_store import PersistentVectorStore
 
@@ -31,5 +32,9 @@ __all__ = [
     "BaseGenerator",
     "LocalExtractiveGenerator",
     "OpenAICompatibleGenerator",
+    "QueryAnalysis",
+    "QualityMetrics",
+    "QueryOptimizer",
+    "RAGEvaluator",
     "RAGPipeline",
 ]

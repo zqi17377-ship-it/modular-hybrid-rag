@@ -156,30 +156,53 @@ class HybridRetriever:
         alpha: float = 0.6,
         enable_mmr: bool = True,
         mmr_lambda: float = 0.7,
+        source_filter: List[str] | None = None,
     ) -> List[SearchResult]:
         """
-        执行端到端混合检索流程。
+        执行端到端混合检索流程，支持可选的按源文档元数据范围过滤（Metadata Filtering）。
 
         参数:
-            query      : 用户自然语言提问
-            top_k      : 最终返回的参考片段数量
-            alpha      : 稠密向量检索权重 (0.0=纯BM25, 1.0=纯向量, 0.6=推荐混合比例)
-            enable_mmr : 是否启用最大边际相关性去重重排
-            mmr_lambda : MMR 相关性与多样性权衡参数
+            query         : 用户自然语言提问（或改写扩展后的查询）
+            top_k         : 最终返回的参考片段数量
+            alpha         : 稠密向量检索权重 (0.0=纯BM25, 1.0=纯向量, 0.6=推荐混合比例)
+            enable_mmr    : 是否启用最大边际相关性去重重排
+            mmr_lambda    : MMR 相关性与多样性权衡参数
+            source_filter : 可选，限定仅在指定文件名列表中检索（为空或 None 时检索全库）
         """
         total_chunks = self.vector_store.size
         if total_chunks == 0 or not query.strip():
             return []
 
-        # 扩大初筛召回池（至少取 top_k 的 4 倍或 20 条），给 RRF 融合和 MMR 重排留足候选空间
-        candidate_pool_size = min(total_chunks, max(top_k * 4, 20))
+        # 若指定了文档过滤范围，预先构建允许命中的文档下标集合
+        allowed_indices: set[int] | None = None
+        if source_filter:
+            filter_set = set(source_filter)
+            allowed_indices = {
+                idx
+                for idx, ch in enumerate(self.vector_store.chunks)
+                if ch.metadata.get("file_name") in filter_set
+                or ch.metadata.get("source") in filter_set
+            }
+            if not allowed_indices:
+                return []
+
+        # 扩大初筛召回池（当存在过滤条件时拉取全量以确保过滤后仍有充足候选）
+        candidate_pool_size = (
+            total_chunks
+            if allowed_indices is not None
+            else min(total_chunks, max(top_k * 4, 20))
+        )
 
         # 1. 第一路：稠密向量余弦相似度召回
         query_vec = self.embedder.embed_query(query)
         dense_hits = self.vector_store.dense_search(query_vec, top_n=candidate_pool_size)
+        if allowed_indices is not None:
+            dense_hits = [(idx, sc) for idx, sc in dense_hits if idx in allowed_indices]
 
         # 2. 第二路：Okapi BM25 稀疏关键词召回
         bm25_hits = self.bm25.search(query, top_n=candidate_pool_size)
+        if allowed_indices is not None:
+            bm25_hits = [(idx, sc) for idx, sc in bm25_hits if idx in allowed_indices]
 
         # 记录各文档块在两路中的原始得分与 1-based 排名
         dense_score_map: Dict[int, float] = {}

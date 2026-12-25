@@ -129,3 +129,36 @@ def test_pdf_and_docx_loader_support(tmp_path: Path) -> None:
     combined_text = "\n".join(d.content for d in loaded_docs)
     assert "128MB" in combined_text
     assert "全量冷备 | 90天" in combined_text
+
+
+def test_query_expansion_source_filter_and_quality_metrics(tmp_path: Path) -> None:
+    """验证 v2.0 升级特性：口语同义词查询扩展、按文档名元数据过滤、单文档热删除与三维在线质量评估。"""
+    cfg = RAGConfig(
+        storage_dir=tmp_path / "v2_store",
+        chunk_size=320,
+        chunk_overlap=60,
+        top_k=3,
+    )
+    pipeline = RAGPipeline(cfg)
+    pipeline.ingest_path(PROJECT_ROOT / "data" / "sample_docs")
+
+    # 1. 口语同义词测试：用户问“居家办公”，原文写的是“远程办公（WFH）”，查询优化器应自动扩展命中
+    resp = pipeline.ask("员工每月有几天居家办公额度？")
+    assert "远程办公" in resp.expanded_terms or "WFH" in resp.expanded_terms
+    assert "4 天" in resp.answer or "4天" in resp.answer
+    assert resp.quality_metrics["overall_score"] > 50.0
+
+    # 2. 元数据范围过滤测试：限定仅在技术架构文档中检索员工年假，不应命中员工手册文档
+    filtered_hits = pipeline.search(
+        "带薪年假有多少天",
+        source_filter=["01_starcloud_rag_architecture.md"],
+    )
+    for hit in filtered_hits:
+        assert hit.chunk.metadata.get("file_name") == "01_starcloud_rag_architecture.md"
+
+    # 3. 单文档热移除测试
+    before_chunks = pipeline.vector_store.size
+    removed = pipeline.delete_document("02_employee_handbook.md")
+    assert removed > 0
+    assert pipeline.vector_store.size == before_chunks - removed
+

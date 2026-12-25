@@ -34,12 +34,22 @@ console = Console()
 
 
 def render_rag_response(resp: RAGResponse, show_prompt: bool = False) -> None:
-    """使用 Rich 美化打印生成的回答、引用溯源表格与耗时统计。"""
+    """使用 Rich 美化打印生成的回答、三维质量评估、引用溯源表格与耗时统计。"""
     console.print()
+    qm = resp.quality_metrics or {}
+    quality_str = (
+        f" | 可信度: {qm.get('overall_score', 0)}分"
+        if qm
+        else ""
+    )
+    if resp.expanded_terms:
+        console.print(
+            f"[dim yellow]🔮 智能同义扩展检索词: +{' / '.join(resp.expanded_terms)}[/dim yellow]"
+        )
     console.print(
         Panel(
             Markdown(resp.answer),
-            title=f"[bold green]RAG 回答[/bold green] [dim](引擎: {resp.generator_name} | 检索: {resp.retrieval_time_ms}ms | 生成: {resp.generation_time_ms}ms)[/dim]",
+            title=f"[bold green]RAG 回答[/bold green] [dim](引擎: {resp.generator_name}{quality_str} | 检索: {resp.retrieval_time_ms}ms | 生成: {resp.generation_time_ms}ms)[/dim]",
             border_style="green",
         )
     )

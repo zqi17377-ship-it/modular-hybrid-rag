@@ -159,6 +159,36 @@ class PersistentVectorStore:
             loaded_mat = data["vectors"].astype(np.float32)
             self.vectors = loaded_mat if loaded_mat.size > 0 else None
 
+    def delete_by_source(self, file_name: str) -> int:
+        """
+        按源文件名精确删除该文档在向量库中的所有知识块及对应向量行。
+        用于在可视化工作台中支持“单篇文档热移除与动态管理”。
+
+        返回:
+            被删除的知识块数量
+        """
+        if self.size == 0:
+            return 0
+
+        keep_indices = [
+            idx
+            for idx, c in enumerate(self.chunks)
+            if c.metadata.get("file_name") != file_name
+            and c.metadata.get("source") != file_name
+        ]
+        removed_count = self.size - len(keep_indices)
+        if removed_count == 0:
+            return 0
+
+        self.chunks = [self.chunks[i] for i in keep_indices]
+        self._id_to_index = {c.chunk_id: idx for idx, c in enumerate(self.chunks)}
+        if self.vectors is not None:
+            self.vectors = (
+                self.vectors[keep_indices] if keep_indices else None
+            )
+        self.save()
+        return removed_count
+
     def clear(self) -> None:
         """清空内存与磁盘上的全部索引数据。"""
         self.chunks.clear()

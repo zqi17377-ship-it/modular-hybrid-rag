@@ -69,7 +69,8 @@ RAG/
 │       ├── vector_store.py          # 持久化向量与元数据存储引擎（NumPy 矩阵加速 + 增量去重）
 │       ├── retriever.py             # Okapi BM25 检索引擎 + RRF 倒数秩融合 + MMR 多样性重排器
 │       ├── generator.py             # 提示词模板构建器 + 双模生成器（OpenAI 兼容大模型 & 本地抽取式问答）
-│       └── pipeline.py              # 门面编排层（统一封装入库、持久化、检索、多轮问答与溯源指标）
+│       ├── query_optimizer.py       # 查询理解与同义词扩展器 + RAG Triad 在线三维防幻觉质量评估器 (v2.0 新增)
+│       └── pipeline.py              # 门面编排层（统一封装入库、单文档热删除、过滤检索、多轮问答与质量打分）
 ├── tests/
 │   └── test_rag_pipeline.py         # 覆盖全模块的 Pytest 自动化单元测试套件
 ├── app.py                           # Streamlit 可视化交互工作台（知识库上传、混合权重调节、引用高亮展示）
@@ -160,6 +161,7 @@ $$\text{MMR} = \arg\max_{d_i \in R \setminus S} \left[ \lambda \cdot \text{Sim}(
 | **Step 3** | 双模向量化引擎、持久化存储与混合检索重排 | `embedder.py`、`vector_store.py`、`retriever.py`（BM25 + Dense + RRF + MMR） |
 | **Step 4** | 提示词工程、双模生成器与 RAG 核心编排管道 | `generator.py`、`pipeline.py`、`__init__.py` |
 | **Step 5** | CLI 命令行、Streamlit 可视化界面与自动化测试 | `cli.py`、`app.py`、`tests/test_rag_pipeline.py`、`README.md` |
+| **Step 6 (v2.0)** | 智能查询扩展、在线 RAG Triad 质量评估与现代多标签工作台 UI | `query_optimizer.py`、单文档热删除与元数据过滤、三路检索对比实验室与关键词高亮 UI |
 
 ---
 

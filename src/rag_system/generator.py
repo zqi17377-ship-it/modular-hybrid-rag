@@ -163,16 +163,16 @@ class LocalExtractiveGenerator(BaseGenerator):
                 user_prompt,
             )
 
-        # 选取得分最高的前 4 条核心证据句
+        # 选取得分最高的前 5 条核心证据句
         scored_sentences.sort(key=lambda item: item[0], reverse=True)
-        top_evidence = scored_sentences[:4]
+        top_evidence = scored_sentences[:5]
 
-        # 构建清晰易读、带精确角标引用的回答
+        # 构建清晰易读、带精确角标引用的回答（移除原始 Markdown 列表序号前缀如 '1. ' / '2. ' 防止双重符号）
         lines: List[str] = ["根据知识库检索到的相关文档，为您整理核心解答如下：", ""]
         cited_refs: List[int] = []
         for _, ref_idx, sent in top_evidence:
             clean_sent = re.sub(r"^#+\s*", "", sent).strip()
-            clean_sent = re.sub(r"^[-*•]\s*", "", clean_sent).strip()
+            clean_sent = re.sub(r"^(?:[-*•]|\d+\.)\s*", "", clean_sent).strip()
             lines.append(f"- {clean_sent} **[{ref_idx}]**")
             if ref_idx not in cited_refs:
                 cited_refs.append(ref_idx)

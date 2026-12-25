@@ -27,6 +27,7 @@ from .embedder import BaseEmbedder, create_embedder
 from .generator import BaseGenerator, create_generator
 from .loader import DocumentLoader
 from .models import Document, RAGResponse, SearchResult
+from .query_optimizer import QueryOptimizer, RAGEvaluator
 from .retriever import HybridRetriever
 from .vector_store import PersistentVectorStore
 
@@ -63,8 +64,10 @@ class RAGPipeline:
             rrf_k=self.config.rrf_k,
         )
 
-        # 4. 初始化回答生成器
+        # 4. 初始化回答生成器与查询优化/在线评估器
         self.generator = generator or create_generator(self.config)
+        self.query_optimizer = QueryOptimizer()
+        self.evaluator = RAGEvaluator()
 
     # -------------------- 知识入库接口 --------------------
 
@@ -143,14 +146,16 @@ class RAGPipeline:
         top_k: int | None = None,
         alpha: float | None = None,
         enable_mmr: bool | None = None,
+        source_filter: List[str] | None = None,
     ) -> List[SearchResult]:
-        """仅执行混合检索并返回带评分明细的 Top-K 文档片段（不调用生成器）。"""
+        """仅执行混合检索并返回带评分明细的 Top-K 文档片段（支持按文档名元数据过滤）。"""
         return self.retriever.retrieve(
             query=query,
             top_k=top_k if top_k is not None else self.config.top_k,
             alpha=alpha if alpha is not None else self.config.hybrid_alpha,
             enable_mmr=enable_mmr if enable_mmr is not None else self.config.enable_mmr,
             mmr_lambda=self.config.mmr_lambda,
+            source_filter=source_filter,
         )
 
     def ask(
@@ -159,27 +164,51 @@ class RAGPipeline:
         top_k: int | None = None,
         alpha: float | None = None,
         enable_mmr: bool | None = None,
+        enable_query_rewrite: bool = True,
+        source_filter: List[str] | None = None,
         chat_history: List[Dict[str, str]] | None = None,
     ) -> RAGResponse:
         """
-        执行完整 RAG 闭环：混合检索 -> 构造防幻觉提示词 -> 生成带引用角标的答案 -> 封装耗时与溯源信息。
+        执行进阶版完整 RAG 闭环：
+        查询理解与同义词扩展 -> (元数据过滤)双路混合检索 -> 构造防幻觉提示词
+        -> 生成带引用角标的答案 -> 在线三维质量打分 (RAG Triad) -> 封装溯源结果。
         """
         t_ret_start = time.perf_counter()
+        if enable_query_rewrite:
+            q_analysis = self.query_optimizer.analyze_and_rewrite(
+                query=query,
+                chat_history=chat_history,
+            )
+            effective_search_query = q_analysis.rewritten_query
+            expanded_terms = q_analysis.expanded_terms
+        else:
+            effective_search_query = query
+            expanded_terms = []
+
         references = self.search(
-            query=query,
+            query=effective_search_query,
             top_k=top_k,
             alpha=alpha,
             enable_mmr=enable_mmr,
+            source_filter=source_filter,
         )
         retrieval_ms = round((time.perf_counter() - t_ret_start) * 1000, 2)
 
         t_gen_start = time.perf_counter()
+        # 生成阶段依然传入合并了扩展词的查询或原查询（对本地抽取器传入扩展查询有助于覆盖同义词句）
+        gen_query = effective_search_query if self.generator.generator_name.startswith("local") else query
         answer, prompt_used = self.generator.generate(
-            query=query,
+            query=gen_query,
             references=references,
             chat_history=chat_history,
         )
         generation_ms = round((time.perf_counter() - t_gen_start) * 1000, 2)
+
+        metrics = self.evaluator.evaluate(
+            query=effective_search_query,
+            answer=answer,
+            references=references,
+        )
 
         return RAGResponse(
             query=query,
@@ -189,9 +218,24 @@ class RAGPipeline:
             generator_name=self.generator.generator_name,
             retrieval_time_ms=retrieval_ms,
             generation_time_ms=generation_ms,
+            rewritten_query=effective_search_query,
+            expanded_terms=expanded_terms,
+            quality_metrics={
+                "retrieval_confidence": metrics.retrieval_confidence,
+                "groundedness": metrics.groundedness,
+                "citation_rate": metrics.citation_rate,
+                "overall_score": metrics.overall_score,
+            },
         )
 
     # -------------------- 运维与统计接口 --------------------
+
+    def delete_document(self, file_name: str) -> int:
+        """从持久化向量库中单独移除指定文档并同步刷新 BM25 索引。"""
+        removed = self.vector_store.delete_by_source(file_name)
+        if removed > 0:
+            self.retriever.refresh_bm25()
+        return removed
 
     def clear_knowledge_base(self) -> None:
         """一键清空持久化向量索引与内存 BM25 索引。"""
