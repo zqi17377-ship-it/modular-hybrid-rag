@@ -49,11 +49,14 @@ python cli.py ask "正式员工每年有多少天带薪年假？年度技术成�
 python cli.py chat
 ```
 
-### 3. 启动 Streamlit 可视化交互工作台
+### 3. 启动 Aurora 流体灵动全动态 Web 工作台（推荐）
+
+本项目内置基于 **FastAPI + 原生动态流体极光毛玻璃（Fluid Aurora Glassmorphism）** 的高颜值单页交互中台，告别传统 Streamlit 死板灰白控件：
 
 ```bash
-streamlit run app.py
+python web_server.py
 ```
+启动后访问 `http://localhost:8501`（同时你依然可以通过 `streamlit run app.py` 启动备选 Streamlit 工作台）。
 在浏览器打开的页面中，你可以直接拖拽上传自己的 PDF / Word / Markdown 文档、实时拖动滑块调节 `Alpha` 混合检索权重，并直观检视每次问答底层的检索分值与完整防幻觉 Prompt。
 
 ### 4. 接入 DeepSeek / OpenAI 等大模型（可选）

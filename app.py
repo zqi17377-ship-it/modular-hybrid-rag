@@ -49,6 +49,23 @@ st.set_page_config(
 # ==================== 注入现代定制化 CSS 美学样式 ====================
 CUSTOM_CSS = """
 <style>
+/* 全局动态流体极光背景与侧边栏毛玻璃改造 */
+@keyframes auroraShift {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+.stApp {
+    background: linear-gradient(125deg, #eef2ff 0%, #fdf2f8 48%, #ecfeff 100%) !important;
+    background-size: 240% 240% !important;
+    animation: auroraShift 14s ease infinite !important;
+}
+[data-testid="stSidebar"] {
+    background: rgba(255, 255, 255, 0.72) !important;
+    backdrop-filter: blur(22px) !important;
+    border-right: 1.5px solid rgba(255, 255, 255, 0.85) !important;
+}
+
 /* 整体字体与主容器间距微调 */
 .block-container {
     padding-top: 1.4rem !important;
@@ -58,15 +75,17 @@ CUSTOM_CSS = """
 
 /* 顶部渐变 Hero Banner */
 .hero-banner {
-    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 52%, #312e81 100%);
-    border-radius: 18px;
-    padding: 1.65rem 2rem;
+    background: linear-gradient(125deg, #4f46e5 0%, #9333ea 45%, #ec4899 80%, #06b6d4 100%);
+    background-size: 240% 240%;
+    animation: auroraShift 10s ease infinite;
+    border-radius: 26px;
+    padding: 1.75rem 2.2rem;
     color: #f8fafc;
-    box-shadow: 0 12px 30px -10px rgba(30, 58, 138, 0.45);
+    box-shadow: 0 20px 44px -12px rgba(147, 51, 234, 0.42);
     margin-bottom: 1.25rem;
     position: relative;
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1.5px solid rgba(255, 255, 255, 0.28);
 }
 .hero-banner h1 {
     margin: 0 !important;
@@ -107,23 +126,26 @@ CUSTOM_CSS = """
     margin-bottom: 0.8rem;
 }
 .stat-card {
-    background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 0.75rem 0.85rem;
+    background: linear-gradient(135deg, #6366f1 0%, #a855f7 55%, #ec4899 100%);
+    background-size: 200% 200%;
+    animation: auroraShift 8s ease infinite;
+    border: none;
+    border-radius: 20px;
+    padding: 0.9rem 0.85rem;
     text-align: center;
+    box-shadow: 0 10px 22px -8px rgba(168, 85, 247, 0.45);
 }
 .stat-val {
-    font-size: 1.45rem;
+    font-size: 1.55rem;
     font-weight: 800;
-    color: #1e40af;
+    color: #ffffff;
     line-height: 1.2;
 }
 .stat-label {
     font-size: 0.76rem;
-    color: #64748b;
+    color: rgba(255, 255, 255, 0.92);
     margin-top: 0.2rem;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 /* 查询扩展与在线 RAG 质量评估仪表条 */
