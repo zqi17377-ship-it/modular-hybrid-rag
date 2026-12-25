@@ -56,14 +56,11 @@ CUSTOM_CSS = """
     100% { background-position: 0% 50%; }
 }
 .stApp {
-    background: linear-gradient(125deg, #eef2ff 0%, #fdf2f8 48%, #ecfeff 100%) !important;
-    background-size: 240% 240% !important;
-    animation: auroraShift 14s ease infinite !important;
+    background: linear-gradient(125deg, #f0f7ff 0%, #e0f2fe 50%, #ecfeff 100%) !important;
 }
 [data-testid="stSidebar"] {
-    background: rgba(255, 255, 255, 0.72) !important;
-    backdrop-filter: blur(22px) !important;
-    border-right: 1.5px solid rgba(255, 255, 255, 0.85) !important;
+    background: rgba(255, 255, 255, 0.9) !important;
+    border-right: 1.5px solid rgba(186, 230, 253, 0.85) !important;
 }
 
 /* 整体字体与主容器间距微调 */
@@ -73,19 +70,17 @@ CUSTOM_CSS = """
     max-width: 1260px !important;
 }
 
-/* 顶部渐变 Hero Banner */
+/* 顶部深海冰川蓝渐变 Hero Banner */
 .hero-banner {
-    background: linear-gradient(125deg, #4f46e5 0%, #9333ea 45%, #ec4899 80%, #06b6d4 100%);
-    background-size: 240% 240%;
-    animation: auroraShift 10s ease infinite;
-    border-radius: 26px;
-    padding: 1.75rem 2.2rem;
+    background: linear-gradient(120deg, #0369a1 0%, #0284c7 42%, #2563eb 78%, #06b6d4 100%);
+    border-radius: 24px;
+    padding: 1.7rem 2.1rem;
     color: #f8fafc;
-    box-shadow: 0 20px 44px -12px rgba(147, 51, 234, 0.42);
+    box-shadow: 0 16px 36px -12px rgba(2, 132, 199, 0.42);
     margin-bottom: 1.25rem;
     position: relative;
     overflow: hidden;
-    border: 1.5px solid rgba(255, 255, 255, 0.28);
+    border: 1.5px solid rgba(255, 255, 255, 0.25);
 }
 .hero-banner h1 {
     margin: 0 !important;
@@ -126,14 +121,12 @@ CUSTOM_CSS = """
     margin-bottom: 0.8rem;
 }
 .stat-card {
-    background: linear-gradient(135deg, #6366f1 0%, #a855f7 55%, #ec4899 100%);
-    background-size: 200% 200%;
-    animation: auroraShift 8s ease infinite;
+    background: linear-gradient(135deg, #0284c7 0%, #2563eb 60%, #06b6d4 100%);
     border: none;
     border-radius: 20px;
     padding: 0.9rem 0.85rem;
     text-align: center;
-    box-shadow: 0 10px 22px -8px rgba(168, 85, 247, 0.45);
+    box-shadow: 0 10px 22px -8px rgba(2, 132, 199, 0.45);
 }
 .stat-val {
     font-size: 1.55rem;
@@ -172,7 +165,7 @@ CUSTOM_CSS = """
 }
 .badge-emerald { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
 .badge-blue    { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
-.badge-purple  { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
+.badge-purple  { background: #ecfeff; color: #0e7490; border: 1px solid #a5f3fc; }
 .badge-amber   { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
 
 /* 原文溯源证据卡片 */
